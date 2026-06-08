@@ -1,0 +1,11 @@
+money=2449.93
+streak=27
+matches=27
+upgrade=explosiv_boost
+upgrade=start_elektronen
+upgrade=gift_dot
+upgrade=schild_start
+upgrade=kettenbonus
+upgrade=katalysator_x3
+upgrade=magnet_2karten
+upgrade=hp_boost
