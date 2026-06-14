@@ -1897,7 +1897,7 @@ public:
         if(botZug&&botZug->laeuft) return;
         std::uniform_real_distribution<float> fd(0.f,1.f);
         // Boss macht weniger Fehler (5% statt 10%)
-        float fehlerChance = (botTyp==1) ? 0.05f : 0.10f;
+        float fehlerChance = (botTyp==1) ? 0.08f : 0.10f;
         bool fehler=(fd(rng)<fehlerChance);
 
         std::vector<int> edelgase;
@@ -2777,8 +2777,8 @@ public:
         sf::Vector2f pos;
         sf::Vector2f vel;
         sf::Color color;
-        float delay = 0.f; // time before launch
-        float ttl = 0.f;   // time until explosion once launched
+        float delay = 0.f;
+        float ttl = 0.f;
         RocketPhase phase = RocketPhase::WAIT;
     };
 
@@ -2796,7 +2796,7 @@ public:
         titel.emplace(fnt,"Atoms Game",80);
         titel->setFillColor(sf::Color::White);
         titel->setPosition({w/2.f-220.f,200.f});
-        std::vector<std::string> lb={"Play","Settings","Info","Quit"};
+        std::vector<std::string> lb={"Play","Settings","Quit"};
         float startY = 350.f;
         float spacing = 80.f;
         for(size_t i=0;i<lb.size();++i) {
@@ -2806,7 +2806,7 @@ public:
             txt.setPosition({w/2.f - txt.getLocalBounds().size.x/2.f, startY + i * spacing});
             knoepfe.emplace_back(txt, i);
         }
-        gewahlOpt = 0; // Start mit Play ausgewählt
+        gewahlOpt = 0;
         updateHighlight();
     }
     void mausMove(float x,float y){
@@ -2823,7 +2823,6 @@ public:
         }
     }
 
-    // explosion burst (particles)
     void spawnBurst(float x, float y, sf::Color color){
         int count = 12 + rand() % 12;
         for(int i=0;i<count;++i){
@@ -2838,19 +2837,17 @@ public:
         }
     }
 
-    // schedule a rocket (may be delayed)
     void spawnRocket(float startX, float startY, sf::Color color, float delay){
         Rocket r;
         r.pos = {startX, startY};
-        r.vel = {((rand() % 60) - 30) / 10.f, -(200.f + rand() % 160)}; // up
+        r.vel = {((rand() % 60) - 30) / 10.f, -(200.f + rand() % 160)};
         r.color = color;
         r.delay = delay;
-        r.ttl = 0.9f + (rand() % 100) / 100.f; // time to explosion after launch
+        r.ttl = 0.9f + (rand() % 100) / 100.f;
         r.phase = RocketPhase::WAIT;
         rockets.push_back(r);
     }
 
-    // spawn a group of scheduled rockets (staggered) around x,y
     void scheduleRocketsGroup(float x, float y, int n){
         for(int i=0;i<n;++i){
             float dx = (rand() % 200) - 100;
@@ -2859,7 +2856,7 @@ public:
             sf::Color color = sf::Color::Blue;
             if(choice < 8) color = sf::Color::Red;
             else if(choice < 36) color = sf::Color::Yellow;
-            float delay = (rand() % 200) / 1000.f * i; // stagger
+            float delay = (rand() % 200) / 1000.f * i;
             spawnRocket(x+dx, y+dy, color, delay);
         }
     }
@@ -2872,7 +2869,6 @@ public:
                 return true;
             }
         }
-        // click in empty space: spawn a single rocket at click
         int choice = rand() % 100;
         sf::Color color = sf::Color::Blue;
         if(choice < 8) color = sf::Color::Red;
@@ -2905,24 +2901,19 @@ public:
         }
     }
     void update(float dt){
-        // probabilistic spawns each second-ish (non-uniform)
         spawnTimer -= dt;
         if(spawnTimer <= 0.f){
-            // next tick random (0.6 - 1.6s) to avoid rigid intervals
             spawnTimer = 0.6f + (rand() % 100) / 100.f;
-            // decide up to 3 rockets this cycle, each with independent chance
             for(int i=0;i<3;++i){
                 float r = (rand() % 100) / 100.f;
                 if(r < 0.35f){
-                    // spawn one rocket (staggered slightly)
                     float px = titel->getPosition().x - 60.f + (rand() % 520);
-                    float py = titel->getPosition().y + 260.f; // launch baseline
+                    float py = titel->getPosition().y + 260.f;
                     scheduleRocketsGroup(px, py, 1);
                 }
             }
         }
 
-        // update rockets
         for(auto it = rockets.begin(); it != rockets.end();){
             if(it->phase == RocketPhase::WAIT){
                 it->delay -= dt;
@@ -2931,21 +2922,17 @@ public:
             } else {
                 it->ttl -= dt;
                 it->pos += it->vel * dt;
-                // slight gravity
                 it->vel.y += 200.f * dt;
                 if(it->ttl <= 0.f || it->vel.y >= 0.f){
-                    // explode
                     spawnBurst(it->pos.x, it->pos.y, it->color);
                     it = rockets.erase(it);
                 } else ++it;
             }
         }
 
-        // update particles
         for(auto it = particles.begin(); it != particles.end();){
             it->life -= dt;
             it->pos += it->vel * dt;
-            // apply slight gravity and fade
             it->vel.y += 80.f * dt;
             if(it->life <= 0.f) it = particles.erase(it);
             else ++it;
@@ -2960,7 +2947,6 @@ public:
             w.draw(px);
         }
         for(auto& r : rockets){
-            // draw ascending rocket as a tiny rectangle
             if(r.phase == RocketPhase::ASCEND){
                 sf::RectangleShape rk({4.f, 8.f});
                 rk.setPosition(r.pos);
@@ -2977,23 +2963,19 @@ public:
 
 class LevelAuswahl {
 public:
-    struct LevelCard {
-        sf::RectangleShape form;
-        sf::Text txt;
-        sf::Text subTxt;
-        bool gehover = false;
-        int lvlNr = 0;
-        sf::Color baseColor;
-        sf::Color hoverColor;
-        float glowIntensity = 0.f;
-        
-        LevelCard(const sf::Font& f) : txt(f), subTxt(f), lvlNr(0) {}
-    };
-
-    std::vector<LevelCard> knoepfe;
-    int gewahlLvl=-1;
+    std::vector<MenuText> knoepfe;
+    int gewahlLvl = 1;
     sf::Font fnt;
     std::optional<sf::Text> titel;
+    
+    const float PI = 3.14159265f;
+    float atomRotation = 0.f;
+    float atomCenterX = 0.f;
+    float atomCenterY = 400.f;
+    float electronRadius = 200.f;
+    float nucleusRadius = 60.f;
+    bool isDraggingMenu = false;
+    float lastMouseY = 0.f;
 
     LevelAuswahl(int w,int h){
         if(!fnt.openFromFile("JetBrainsMonoNLNerdFontPropo-Light.ttf"))std::cerr<<"font fehler\n";
@@ -3001,167 +2983,170 @@ public:
         titel->setFillColor(sf::Color::White);
         titel->setPosition({w/2.f-200.f,60.f});
         
-        // Level Cards mit besserer Anordnung
-        std::vector<std::pair<int, std::string>> levels = {
-            {1, "Periodensystem"}, {2, "Karten Match"}, {3, "Karten Hard"}
-        };
-        std::vector<sf::Color> colors = {
-            sf::Color{30, 100, 200},    // Blau
-            sf::Color{50, 180, 90},     // Grün
-            sf::Color{220, 60, 60}      // Rot
-        };
-        
-        float cardW = 200.f, cardH = 240.f;
-        float startX = w/2.f - (cardW * 3.f + 60.f) / 2.f;
-        float cardY = 200.f;
-        float spacing = 230.f;
-        
-        for(size_t i=0; i<levels.size(); ++i){
-            LevelCard card(fnt);
-            card.form.setSize({cardW, cardH});
-            card.form.setPosition({startX + i * spacing, cardY});
-            card.form.setFillColor(colors[i]);
-            card.form.setOutlineColor(sf::Color::White);
-            card.form.setOutlineThickness(3.f);
-            card.baseColor = colors[i];
-            card.hoverColor = sf::Color{255, 255, 150};
-            
-            card.txt.setString("Level " + std::to_string(levels[i].first));
-            card.txt.setCharacterSize(32);
-            card.txt.setFillColor(sf::Color::White);
-            sf::FloatRect tb = card.txt.getLocalBounds();
-            card.txt.setPosition({
-                card.form.getPosition().x + (cardW - tb.size.x) / 2.f,
-                card.form.getPosition().y + 50.f
-            });
-            
-            card.subTxt.setString(levels[i].second);
-            card.subTxt.setCharacterSize(16);
-            card.subTxt.setFillColor(sf::Color{200, 200, 200});
-            sf::FloatRect sb = card.subTxt.getLocalBounds();
-            card.subTxt.setPosition({
-                card.form.getPosition().x + (cardW - sb.size.x) / 2.f,
-                card.form.getPosition().y + 110.f
-            });
-            
-            card.lvlNr = levels[i].first;
-            knoepfe.push_back(card);
+        std::vector<std::string> lb = {"Level 1", "Level 2", "Level 3", "Settings"};
+        for(size_t i=0;i<lb.size();++i) {
+            sf::Text txt(fnt, lb[i], 32);
+            txt.setFillColor(sf::Color::White);
+            txt.setOutlineThickness(0.f);
+            knoepfe.emplace_back(txt, i);
         }
-        
-        // Settings Button
-        LevelCard settingsCard(fnt);
-        float settingsX = w/2.f - 110.f;
-        float settingsY = cardY + cardH + 80.f;
-        settingsCard.form.setSize({220.f, 80.f});
-        settingsCard.form.setPosition({settingsX, settingsY});
-        settingsCard.form.setFillColor(sf::Color{150, 80, 180});
-        settingsCard.form.setOutlineColor(sf::Color::White);
-        settingsCard.form.setOutlineThickness(3.f);
-        settingsCard.baseColor = sf::Color{150, 80, 180};
-        settingsCard.hoverColor = sf::Color{200, 150, 255};
-        
-        settingsCard.txt.setString("SETTINGS");
-        settingsCard.txt.setCharacterSize(28);
-        settingsCard.txt.setFillColor(sf::Color::White);
-        sf::FloatRect stb = settingsCard.txt.getLocalBounds();
-        settingsCard.txt.setPosition({
-            settingsX + (220.f - stb.size.x) / 2.f,
-            settingsY + (80.f - stb.size.y) / 2.f - 5.f
-        });
-        
-        settingsCard.lvlNr = -1;
-        knoepfe.push_back(settingsCard);
-        
         gewahlLvl = 1;
         updateHighlight();
     }
     
     void mausMove(float x,float y){
-        for(auto& k:knoepfe){
-            k.gehover = k.form.getGlobalBounds().contains({x,y});
+        if(isDraggingMenu){
+            float delta = y - lastMouseY;
+            atomRotation += delta * 0.01f;
+            lastMouseY = y;
         }
-    }
-    
-    void mausKlick(float x,float y){
-        for(auto& k:knoepfe){
-            if(k.form.getGlobalBounds().contains({x,y})){
-                gewahlLvl = k.lvlNr;
-                updateHighlight();
-                return;
+        
+        for(size_t i=0;i<knoepfe.size();++i){
+            knoepfe[i].gehover = knoepfe[i].txt.getGlobalBounds().contains({x,y});
+            if(knoepfe[i].gehover){
+                knoepfe[i].txt.setFillColor(sf::Color::Cyan);
+                knoepfe[i].txt.setOutlineColor(sf::Color::White);
+                knoepfe[i].txt.setOutlineThickness(2.f);
+            } else {
+                if((int)i == gewahlLvl){
+                    knoepfe[i].txt.setFillColor(sf::Color::Cyan);
+                    knoepfe[i].txt.setOutlineColor(sf::Color::White);
+                    knoepfe[i].txt.setOutlineThickness(2.f);
+                } else {
+                    knoepfe[i].txt.setFillColor(sf::Color::White);
+                    knoepfe[i].txt.setOutlineThickness(0.f);
+                }
             }
         }
     }
     
+    bool mausKlick(float x,float y){
+        for(size_t i=0;i<knoepfe.size();++i){
+            if(knoepfe[i].txt.getGlobalBounds().contains({x,y})){
+                gewahlLvl=(int)i;
+                updateHighlight();
+                return true;
+            }
+        }
+        
+        float dx = x - atomCenterX;
+        float dy = y - atomCenterY;
+        float dist = std::sqrt(dx*dx + dy*dy);
+        // Größere Hitbox für das Dragging - von Atomkern bis weit über Elektronenbahn hinaus
+        if(dist < electronRadius + 150.f){
+            isDraggingMenu = true;
+            lastMouseY = y;
+            return false;
+        }
+        return false;
+    }
+    
+    void mausRelease(float x, float y){
+        isDraggingMenu = false;
+    }
+    
     void navigateUp(){
-        if(gewahlLvl == 3) gewahlLvl = 1;
-        else if(gewahlLvl == -1) gewahlLvl = 1;
-        else if(gewahlLvl < 1) gewahlLvl = 1;
+        gewahlLvl = (gewahlLvl - 1 + (int)knoepfe.size()) % (int)knoepfe.size();
         updateHighlight();
     }
     
     void navigateDown(){
-        if(gewahlLvl == 1) gewahlLvl = 3;
-        else if(gewahlLvl == 2) gewahlLvl = -1;
-        else if(gewahlLvl < 1) gewahlLvl = 1;
+        gewahlLvl = (gewahlLvl + 1) % (int)knoepfe.size();
         updateHighlight();
     }
     
     void navigateLeft(){
-        if(gewahlLvl == 2) gewahlLvl = 1;
-        else if(gewahlLvl == 3) gewahlLvl = 2;
-        else if(gewahlLvl == -1) gewahlLvl = 2;
-        else if(gewahlLvl < 1) gewahlLvl = 1;
+        gewahlLvl = (gewahlLvl - 1 + (int)knoepfe.size()) % (int)knoepfe.size();
         updateHighlight();
     }
     
     void navigateRight(){
-        if(gewahlLvl == 1) gewahlLvl = 2;
-        else if(gewahlLvl == 2) gewahlLvl = 3;
-        else if(gewahlLvl == 3) gewahlLvl = 1;
-        else if(gewahlLvl < 1) gewahlLvl = 1;
+        gewahlLvl = (gewahlLvl + 1) % (int)knoepfe.size();
         updateHighlight();
     }
     
     void updateHighlight(){
-        for(auto& k:knoepfe){
-            if(k.lvlNr == gewahlLvl){
-                k.form.setOutlineThickness(5.f);
-                k.form.setOutlineColor(sf::Color::Yellow);
-            } else if(k.gehover){
-                k.form.setOutlineThickness(4.f);
-                k.form.setOutlineColor(k.hoverColor);
-                k.form.setFillColor(k.hoverColor);
+        for(size_t i=0;i<knoepfe.size();++i){
+            if((int)i==gewahlLvl){
+                knoepfe[i].txt.setFillColor(sf::Color::Cyan);
+                knoepfe[i].txt.setOutlineColor(sf::Color::White);
+                knoepfe[i].txt.setOutlineThickness(2.f);
             } else {
-                k.form.setOutlineThickness(3.f);
-                k.form.setOutlineColor(sf::Color::White);
-                k.form.setFillColor(k.baseColor);
+                knoepfe[i].txt.setFillColor(sf::Color::White);
+                knoepfe[i].txt.setOutlineThickness(0.f);
             }
         }
     }
     
     void update(float dt){
-        for(auto& k:knoepfe){
-            if(k.gehover && k.lvlNr != gewahlLvl){
-                k.form.setFillColor(k.hoverColor);
-                k.form.setOutlineColor(k.hoverColor);
-            } else if(k.lvlNr != gewahlLvl){
-                k.form.setFillColor(k.baseColor);
-                k.form.setOutlineColor(sf::Color::White);
+        updateMenuPositions();
+    }
+    
+    void updateMenuPositions(){
+        int n = knoepfe.size();
+        float angleStep = 2.f * PI / n;
+        for(int i=0;i<n;++i){
+            float angle = atomRotation + angleStep * i;
+            float posX = atomCenterX + electronRadius * std::cos(angle);
+            float posY = atomCenterY + electronRadius * std::sin(angle);
+            
+            auto bounds = knoepfe[i].txt.getLocalBounds();
+            knoepfe[i].txt.setPosition({posX - bounds.size.x/2.f, posY - bounds.size.y/2.f});
+            
+            if((int)i == gewahlLvl && !knoepfe[i].gehover){
+                knoepfe[i].txt.setFillColor(sf::Color::Cyan);
+                knoepfe[i].txt.setOutlineColor(sf::Color::White);
+                knoepfe[i].txt.setOutlineThickness(2.f);
             }
         }
     }
     
     void draw(sf::RenderWindow& w){
+        drawAtom(w);
+        
         if(titel) w.draw(*titel);
-        for(auto& k:knoepfe){
-            w.draw(k.form);
-            w.draw(k.txt);
-            if(k.lvlNr > 0) w.draw(k.subTxt);
+        for(auto& k:knoepfe){w.draw(k.txt);}
+    }
+    
+    void drawAtom(sf::RenderWindow& w){
+        // Orbit circle - leicht transparenter grauer Kreis
+        sf::CircleShape orbit(electronRadius);
+        sf::Color orbitColor = sf::Color(200, 200, 200, 50); // Grau mit 50 Transparenz
+        orbit.setFillColor(sf::Color::Transparent);
+        orbit.setOutlineColor(orbitColor);
+        orbit.setOutlineThickness(2.f);
+        orbit.setPosition({atomCenterX - electronRadius, atomCenterY - electronRadius});
+        w.draw(orbit);
+        
+        // Nucleus - Türkis
+        sf::CircleShape nucleus(nucleusRadius);
+        nucleus.setFillColor(sf::Color(0, 200, 200)); // Türkis
+        nucleus.setPosition({atomCenterX - nucleusRadius, atomCenterY - nucleusRadius});
+        w.draw(nucleus);
+        
+        // Electrons - viel größer
+        int n = knoepfe.size();
+        float angleStep = 2.f * PI / n;
+        float electronSize = 28.f;
+        
+        for(int i=0;i<n;++i){
+            float angle = atomRotation + angleStep * i;
+            float elecX = atomCenterX + electronRadius * std::cos(angle);
+            float elecY = atomCenterY + electronRadius * std::sin(angle);
+            
+            sf::CircleShape electron(electronSize);
+            electron.setFillColor(sf::Color(0, 200, 200)); // Türkis wie Kern
+            electron.setPosition({elecX - electronSize, elecY - electronSize});
+            w.draw(electron);
         }
     }
     
-    int getLvl()const{return gewahlLvl;}
-    void reset(){gewahlLvl=1;updateHighlight();}
+    int getLvl()const{
+        if(gewahlLvl == 3) return 1;
+        if(gewahlLvl == 4) return -1;
+        return gewahlLvl;
+    }
+    void reset(){gewahlLvl=0;atomRotation=0.f;isDraggingMenu=false;updateHighlight();}
 };
 
 // ──────────────────────────────────────────────────────────────
@@ -3735,16 +3720,17 @@ private:
                             int opt=startScreen->getOpt();
                             if(opt==0){zustand=LVLWAHL;lvlWahl->reset();}
                             else if(opt==1){zustand=SETTINGS;}
-                            else if(opt==2){ /* Info */ }
+                            else if(opt==2){lvl1=std::make_unique<PeriodensystemScene>();aktivLvl=1;zustand=SPIELEN;}
                             else if(opt==3){zustand=BEENDEN;}
                         }
                     }
                     else if(zustand==LVLWAHL){
-                        lvlWahl->mausKlick(x,y);
-                        aktivLvl=lvlWahl->getLvl();
-                        if(aktivLvl==1){lvl1=std::make_unique<PeriodensystemScene>();zustand=SPIELEN;}
-                        else if(aktivLvl==2){starteKartenSpiel();zustand=SPIELEN;}
-                        else if(aktivLvl!=-1)zustand=SPIELEN;
+                        if(lvlWahl->mausKlick(x,y)){
+                            aktivLvl=lvlWahl->getLvl();
+                            if(aktivLvl==1){lvl1=std::make_unique<PeriodensystemScene>();zustand=SPIELEN;}
+                            else if(aktivLvl==2){starteKartenSpiel();zustand=SPIELEN;}
+                            else if(aktivLvl!=-1)zustand=SPIELEN;
+                        }
                     }
                     else if(zustand==SHOP) shopMausKlick(x,y);
                     else if(zustand==SPIELEN&&aktivLvl==1&&lvl1)lvl1->mausKlick(x,y);
@@ -3752,9 +3738,14 @@ private:
                 }
             }
             else if(const auto* mu=ev->getIf<sf::Event::MouseButtonReleased>()){
-                if(mu->button==sf::Mouse::Button::Left&&zustand==SPIELEN&&aktivLvl==2&&lvl2){
+                if(mu->button==sf::Mouse::Button::Left){
                     auto mp=mapMaus(mu->position);
-                    lvl2->mausRelease(mp.x,mp.y);
+                    if(zustand==LVLWAHL && lvlWahl){
+                        lvlWahl->mausRelease(mp.x,mp.y);
+                    }
+                    else if(zustand==SPIELEN&&aktivLvl==2&&lvl2){
+                        lvl2->mausRelease(mp.x,mp.y);
+                    }
                 }
             }
         }
@@ -4463,4 +4454,3 @@ int main(){
     s.run();
     return 0;
 }
- 
