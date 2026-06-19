@@ -1,0 +1,3 @@
+money=1e+17
+streak=0
+matches=0
